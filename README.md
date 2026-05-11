@@ -1,60 +1,75 @@
 # Cass SMS Gateway
 
-Pixel 7 局域网短信网关 MVP。手机运行一个本地 HTTP 服务，局域网 PC 可以通过手机网页/API 发送短信并查看安装后收到的短信。
+Cass SMS Gateway is a lightweight Android LAN SMS gateway MVP for Pixel 7.
 
-## APK
+The phone runs a local HTTP server. Devices on the same trusted Wi‑Fi/LAN can open the phone's web page or API to send SMS messages and view recently received SMS messages saved by the app.
 
-Debug APK:
+> **Security warning:** This app controls SMS sending. Use it only on a trusted private LAN. Do **not** expose the current version directly to the public Internet.
 
-```text
-app/build/outputs/apk/debug/app-debug.apk
-```
+## Download
 
-包名：`com.yuanbao.casssms`
+Latest release APK:
 
-当前版本：`0.1.3` / `versionCode 4`
+- [Cass SMS Gateway v0.1.3 release](https://github.com/YonggangG/cass-sms-gateway/releases/tag/v0.1.3)
+- Direct APK: [cass-sms-gateway-0.1.3-release.apk](https://github.com/YonggangG/cass-sms-gateway/releases/download/v0.1.3/cass-sms-gateway-0.1.3-release.apk)
 
-## 功能
-
-- 手机端开启 `http://手机局域网IP:8080`
-- 网页发送短信
-- 网页查看最近短信（应用安装并授权后收到的 SMS）
-- 支持多 SIM/eSIM：通过 Android `SubscriptionManager` 读取 active subscriptions，发送时选择 `subscriptionId`
-- 无云服务器
-- 简单 token 保护：首次运行生成随机 token，手机界面显示完整访问地址
-- Android SMS 权限限制处理：提供“设为默认短信应用”入口，用于解除 Pixel/Android 对短信权限的限制
-- 手机主界面显示局域网服务已启动/已停止状态
-- 手机主界面的网页地址可长按选择，并提供“复制网页地址”按钮
-- 补齐 Android 默认短信应用资格所需的 SMS/MMS receiver、SENDTO activity、RESPOND_VIA_MESSAGE service 声明
-- 发布包改为 release variant（本地签名、非 debuggable），减少 debug APK 对系统信任判断的干扰
-- APK 主界面和局域网 Web Server 页面支持中文 / English 双语界面切换
-
-## 权限
-
-- `SEND_SMS`：发送短信
-- `RECEIVE_SMS`：接收新短信广播
-- `READ_SMS`：预留给历史短信读取；当前 MVP 主要保存安装后收到的短信
-- `READ_PHONE_STATE`：读取 SIM/eSIM subscription 信息
-- `INTERNET` / `ACCESS_WIFI_STATE`：提供局域网 HTTP 服务并显示本机 IP
-- `FOREGROUND_SERVICE` / `POST_NOTIFICATIONS`：保持服务运行并显示通知
-
-## 使用方法
-
-1. 安装 APK。
-2. 打开 **Cass SMS Gateway**。
-3. 点击“授权短信 / SIM / 通知权限”。
-4. 如果 Android 设置里显示 SMS 权限不允许打开，先点击“设为默认短信应用（解除 SMS 权限限制）”，临时把 Cass SMS Gateway 设为默认短信应用，再返回授权。
-5. 点击“启动局域网服务”。
-6. 点“复制网页地址”，或长按选择网页地址。
-7. 在同一 Wi‑Fi/LAN 的 PC 浏览器打开手机界面显示的地址，例如：
+Package name:
 
 ```text
-http://192.168.1.23:8080/?token=<手机显示的token>
+com.yuanbao.casssms
 ```
+
+Current version:
+
+```text
+0.1.3 / versionCode 4
+```
+
+## Features
+
+- Starts a local HTTP server on the phone: `http://PHONE_LAN_IP:8080`
+- Web UI for sending SMS
+- Web UI for viewing recent SMS messages received after app installation/authorization
+- Multi SIM/eSIM support through Android `SubscriptionManager`
+- Lets the user choose `subscriptionId` when sending SMS
+- No cloud server
+- Simple token protection: a random token is generated on first run and shown in the phone UI as part of the full web address
+- Android SMS permission helper: includes a “Set as default SMS app” entry to work around Pixel/Android SMS permission restrictions
+- Phone UI shows LAN service running/stopped state
+- Phone UI supports long-press selection and one-tap copy for the web URL
+- Includes SMS/MMS receiver, SENDTO activity, and RESPOND_VIA_MESSAGE service declarations required for default SMS app eligibility
+- Release variant build: locally signed and non-debuggable
+- Chinese / English bilingual UI in both the Android app and the LAN Web Server page
+
+## Permissions
+
+- `SEND_SMS`: send SMS messages
+- `RECEIVE_SMS`: receive new SMS broadcasts
+- `READ_SMS`: reserved for future inbox/history reading; current MVP mainly stores newly received SMS after app authorization
+- `READ_PHONE_STATE`: read SIM/eSIM subscription information
+- `INTERNET` / `ACCESS_WIFI_STATE`: provide the LAN HTTP service and show the local IP address
+- `FOREGROUND_SERVICE` / `POST_NOTIFICATIONS`: keep the service running and show a foreground notification
+
+## How to use
+
+1. Install the APK on the Android phone.
+2. Open **Cass SMS Gateway**.
+3. Tap **English UI** if you want the phone UI in English. Tap **中文界面** to switch back to Chinese.
+4. Tap **Grant SMS / SIM / notification permissions**.
+5. If Android does not allow SMS permissions, tap **Set as default SMS app** first, temporarily set Cass SMS Gateway as the default SMS app, then return and grant permissions.
+6. Tap **Start LAN service**.
+7. Tap **Copy web address**, or long-press/select the URL shown in the phone UI.
+8. Open the URL from a PC/browser on the same Wi‑Fi/LAN, for example:
+
+```text
+http://192.168.1.23:8080/?token=<token-shown-on-phone>
+```
+
+The web page defaults to the browser language and also includes a Chinese / English switch.
 
 ## API
 
-发送短信：
+### Send SMS
 
 ```bash
 curl -X POST 'http://PHONE_IP:8080/api/send?token=TOKEN' \
@@ -62,54 +77,93 @@ curl -X POST 'http://PHONE_IP:8080/api/send?token=TOKEN' \
   -d '{"to":"+15551234567","text":"hello","subscriptionId":1}'
 ```
 
-读取最近短信：
+### Read recent messages
 
 ```bash
 curl 'http://PHONE_IP:8080/api/messages?token=TOKEN'
 ```
 
-状态和 SIM 列表：
+### Read status and SIM/eSIM list
 
 ```bash
 curl 'http://PHONE_IP:8080/api/status?token=TOKEN'
 ```
 
+## Build locally
 
-## 真机测试状态
+This project uses a minimal Android Gradle setup.
 
-### 2026-05-11 / 0.1.2 / Pixel 7
+```bash
+cd cass-sms-gateway
+source ~/opt/android-build-env/env.sh
+gradle --no-daemon assembleRelease
+```
 
-- SMS 权限现在可以打开。
-- 手机本机浏览器访问本地网页后，可以发送和接收短信。
-- 局域网其它机器访问手机网页尚未测试。
+Release APK output:
 
-## 当前限制
+```text
+app/build/outputs/apk/release/app-release.apk
+```
 
-- Debug APK，尚未做 release 签名。
-- 只建议在可信局域网使用；不要端口映射到公网。
-- 目前不做 MMS、不做云中继、不做多用户账号。
-- 收件箱历史读取尚未实现完整 UI；当前显示应用运行后接收到并保存的短信。
-- Android 厂商省电策略可能影响后台长期运行，必要时把应用加入电池优化白名单。
-- 为了解除 SMS 权限限制，测试时可能需要临时设为默认短信应用；测试后可切回 Google Messages。
+Verification commands used for v0.1.3:
 
-## 变更记录
+```bash
+~/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
+~/Android/Sdk/build-tools/35.0.0/aapt dump badging app/build/outputs/apk/release/app-release.apk
+```
 
-### 0.1.1
+## Real-device test status
 
-- 增加默认短信应用角色申请入口，处理 Pixel/Android 中 SMS 权限不可打开的问题。
-- 增加默认短信应用所需的 manifest 组件声明。
-- 手机界面按钮现在显示服务已启动/已停止状态。
-- 网页地址和说明文字支持选择复制，并新增“复制网页地址”按钮。
+### 2026-05-11 / v0.1.2 / Pixel 7
 
-### 0.1.2
+- SMS permissions can now be enabled.
+- Sending and receiving SMS from the phone's local browser was tested successfully.
+- Accessing the phone web page from another LAN device still needs broader testing.
 
-- 按 Android 官方默认短信应用要求补齐/调整 manifest：`SMS_DELIVER`、`WAP_PUSH_DELIVER`、`ACTION_SENDTO`、`ACTION_RESPOND_VIA_MESSAGE`。
-- 增加 `RECEIVE_MMS`、`RECEIVE_WAP_PUSH` 权限声明。
-- 增加“打开本应用系统设置”按钮，方便处理 Android 的 restricted settings / 权限页。
-- 发布 APK 改为 release variant，本地签名但非 debuggable。
+### 2026-05-11 / v0.1.3
+
+- Built successfully as a release APK.
+- APK signature verified with APK Signature Scheme v2.
+- `aapt dump badging` confirmed package, SDK, permissions, and version metadata.
+- Added bilingual Chinese / English UI for the Android app and the LAN web page.
+
+## Current limitations
+
+- This is still an MVP. Use only in trusted LAN environments.
+- Do not port-forward or expose the current version directly to the public Internet.
+- MMS, cloud relay, multi-user accounts, audit logs, and rate limiting are not implemented.
+- Full historical inbox reading is not implemented yet; the current UI mainly displays SMS messages received and stored after the app is installed and authorized.
+- Android vendor battery optimization may interrupt long-running background behavior. If needed, exclude the app from battery optimization.
+- To unlock SMS permission restrictions during testing, Android may require temporarily setting Cass SMS Gateway as the default SMS app. You can switch back to Google Messages after testing.
+
+## Changelog
 
 ### 0.1.3
 
-- APK 主界面新增中文 / English UI 切换按钮，并保存用户选择。
-- 局域网 Web Server 页面新增中文 / English UI 切换按钮，默认跟随浏览器语言并保存到 localStorage。
-- 默认短信撰写占位页和前台服务通知补充双语提示。
+- Added Chinese / English UI switch in the Android app.
+- Saved the Android UI language choice in app preferences.
+- Added Chinese / English UI switch in the LAN Web Server page.
+- Web UI defaults to browser language and saves the choice in `localStorage`.
+- Added bilingual text to the compose placeholder activity and foreground service notification.
+
+### 0.1.2
+
+- Completed/adjusted manifest entries required by Android default SMS app rules:
+  - `SMS_DELIVER`
+  - `WAP_PUSH_DELIVER`
+  - `ACTION_SENDTO`
+  - `ACTION_RESPOND_VIA_MESSAGE`
+- Added `RECEIVE_MMS` and `RECEIVE_WAP_PUSH` permissions.
+- Added an **Open app system settings** button to help with Android restricted settings / permission pages.
+- Switched the published APK to a locally signed, non-debuggable release variant.
+
+### 0.1.1
+
+- Added default SMS app role request entry to handle Pixel/Android SMS permission restrictions.
+- Added manifest components required for default SMS app eligibility.
+- Phone UI buttons now show service running/stopped state.
+- Web address and help text are selectable, and a **Copy web address** button was added.
+
+## License
+
+No license has been selected yet. All rights reserved unless a license is added later.
