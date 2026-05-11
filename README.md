@@ -1,0 +1,115 @@
+# Cass SMS Gateway
+
+Pixel 7 局域网短信网关 MVP。手机运行一个本地 HTTP 服务，局域网 PC 可以通过手机网页/API 发送短信并查看安装后收到的短信。
+
+## APK
+
+Debug APK:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+包名：`com.yuanbao.casssms`
+
+当前版本：`0.1.3` / `versionCode 4`
+
+## 功能
+
+- 手机端开启 `http://手机局域网IP:8080`
+- 网页发送短信
+- 网页查看最近短信（应用安装并授权后收到的 SMS）
+- 支持多 SIM/eSIM：通过 Android `SubscriptionManager` 读取 active subscriptions，发送时选择 `subscriptionId`
+- 无云服务器
+- 简单 token 保护：首次运行生成随机 token，手机界面显示完整访问地址
+- Android SMS 权限限制处理：提供“设为默认短信应用”入口，用于解除 Pixel/Android 对短信权限的限制
+- 手机主界面显示局域网服务已启动/已停止状态
+- 手机主界面的网页地址可长按选择，并提供“复制网页地址”按钮
+- 补齐 Android 默认短信应用资格所需的 SMS/MMS receiver、SENDTO activity、RESPOND_VIA_MESSAGE service 声明
+- 发布包改为 release variant（本地签名、非 debuggable），减少 debug APK 对系统信任判断的干扰
+- APK 主界面和局域网 Web Server 页面支持中文 / English 双语界面切换
+
+## 权限
+
+- `SEND_SMS`：发送短信
+- `RECEIVE_SMS`：接收新短信广播
+- `READ_SMS`：预留给历史短信读取；当前 MVP 主要保存安装后收到的短信
+- `READ_PHONE_STATE`：读取 SIM/eSIM subscription 信息
+- `INTERNET` / `ACCESS_WIFI_STATE`：提供局域网 HTTP 服务并显示本机 IP
+- `FOREGROUND_SERVICE` / `POST_NOTIFICATIONS`：保持服务运行并显示通知
+
+## 使用方法
+
+1. 安装 APK。
+2. 打开 **Cass SMS Gateway**。
+3. 点击“授权短信 / SIM / 通知权限”。
+4. 如果 Android 设置里显示 SMS 权限不允许打开，先点击“设为默认短信应用（解除 SMS 权限限制）”，临时把 Cass SMS Gateway 设为默认短信应用，再返回授权。
+5. 点击“启动局域网服务”。
+6. 点“复制网页地址”，或长按选择网页地址。
+7. 在同一 Wi‑Fi/LAN 的 PC 浏览器打开手机界面显示的地址，例如：
+
+```text
+http://192.168.1.23:8080/?token=<手机显示的token>
+```
+
+## API
+
+发送短信：
+
+```bash
+curl -X POST 'http://PHONE_IP:8080/api/send?token=TOKEN' \
+  -H 'Content-Type: application/json' \
+  -d '{"to":"+15551234567","text":"hello","subscriptionId":1}'
+```
+
+读取最近短信：
+
+```bash
+curl 'http://PHONE_IP:8080/api/messages?token=TOKEN'
+```
+
+状态和 SIM 列表：
+
+```bash
+curl 'http://PHONE_IP:8080/api/status?token=TOKEN'
+```
+
+
+## 真机测试状态
+
+### 2026-05-11 / 0.1.2 / Pixel 7
+
+- SMS 权限现在可以打开。
+- 手机本机浏览器访问本地网页后，可以发送和接收短信。
+- 局域网其它机器访问手机网页尚未测试。
+
+## 当前限制
+
+- Debug APK，尚未做 release 签名。
+- 只建议在可信局域网使用；不要端口映射到公网。
+- 目前不做 MMS、不做云中继、不做多用户账号。
+- 收件箱历史读取尚未实现完整 UI；当前显示应用运行后接收到并保存的短信。
+- Android 厂商省电策略可能影响后台长期运行，必要时把应用加入电池优化白名单。
+- 为了解除 SMS 权限限制，测试时可能需要临时设为默认短信应用；测试后可切回 Google Messages。
+
+## 变更记录
+
+### 0.1.1
+
+- 增加默认短信应用角色申请入口，处理 Pixel/Android 中 SMS 权限不可打开的问题。
+- 增加默认短信应用所需的 manifest 组件声明。
+- 手机界面按钮现在显示服务已启动/已停止状态。
+- 网页地址和说明文字支持选择复制，并新增“复制网页地址”按钮。
+
+### 0.1.2
+
+- 按 Android 官方默认短信应用要求补齐/调整 manifest：`SMS_DELIVER`、`WAP_PUSH_DELIVER`、`ACTION_SENDTO`、`ACTION_RESPOND_VIA_MESSAGE`。
+- 增加 `RECEIVE_MMS`、`RECEIVE_WAP_PUSH` 权限声明。
+- 增加“打开本应用系统设置”按钮，方便处理 Android 的 restricted settings / 权限页。
+- 发布 APK 改为 release variant，本地签名但非 debuggable。
+
+### 0.1.3
+
+- APK 主界面新增中文 / English UI 切换按钮，并保存用户选择。
+- 局域网 Web Server 页面新增中文 / English UI 切换按钮，默认跟随浏览器语言并保存到 localStorage。
+- 默认短信撰写占位页和前台服务通知补充双语提示。
