@@ -67,6 +67,17 @@ http://192.168.1.23:8080/?token=<token-shown-on-phone>
 
 The web page defaults to the browser language and also includes a Chinese / English switch.
 
+
+## PC Web Console
+
+A LAN PC-side web console is available in:
+
+```text
+pc-console/
+```
+
+It connects to the phone Gateway, shows gateway status, lists SIM/eSIM choices, sends SMS, displays message history, and incrementally backs up new message records to a local CSV file. See `pc-console/README.md` for deployment. Docker / Portainer is supported with image target `ghcr.io/yonggangg/cass-sms-pc-console:latest`.
+
 ## API
 
 ### Send SMS

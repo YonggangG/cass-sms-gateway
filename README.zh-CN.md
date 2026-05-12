@@ -52,6 +52,25 @@ app/build/outputs/apk/debug/app-debug.apk
 http://192.168.1.23:8080/?token=<手机显示的token>
 ```
 
+
+## PC 端 Web 控制台
+
+新增电脑端控制台位于：
+
+```text
+pc-console/
+```
+
+用途：在局域网另一台电脑上打开网页，连接手机 Cass SMS Gateway，实现：
+
+- 显示手机 Gateway 在线 / 离线状态
+- 选择 SIM/eSIM
+- 发送短信
+- 查看收/发短信记录
+- 后台定时同步，并把新增记录备份到本地 CSV：`pc-console/data/sms-records.csv`
+
+部署方法见：`pc-console/README.md`。支持 Docker / Portainer，镜像目标为 `ghcr.io/yonggangg/cass-sms-pc-console:latest`。
+
 ## API
 
 发送短信：
