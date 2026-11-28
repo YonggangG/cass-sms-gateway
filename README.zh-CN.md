@@ -4,6 +4,15 @@
 
 Pixel 6a / Pixel 7 局域网短信网关 MVP。手机运行一个本地 HTTP 服务，局域网 PC 可以通过手机网页/API 发送短信并查看安装后收到的短信。
 
+## 应用运行截图
+
+<img src="docs/images/android-zh-CN.png" alt="Cass SMS Gateway v0.1.4 中文运行界面，局域网服务已启动" width="360" />
+
+已发布的 v0.1.4 APK 在 Android 15 模拟器（Pixel 6 配置）中的真实中文界面截图。
+没有真实短信数据，图中 token 仅属于已结束的一次性模拟器，不是实际手机凭据。
+截图证明界面和服务启动，不代表 Pixel 6a 长时间稳定性测试。
+[截图方法和成功运行记录](docs/SCREENSHOTS.md)。
+
 ## APK
 
 - [GitHub Release v0.1.4](https://github.com/YonggangG/cass-sms-gateway/releases/tag/v0.1.4)

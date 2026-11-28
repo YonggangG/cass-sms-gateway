@@ -8,6 +8,15 @@ The phone runs a local HTTP server. Devices on the same trusted Wi‑Fi/LAN can 
 
 > **Security warning:** This app controls SMS sending. Use it only on a trusted private LAN. Do **not** expose the current version directly to the public Internet.
 
+## App screenshot
+
+<img src="docs/images/android-en.png" alt="Cass SMS Gateway v0.1.4 English UI with LAN service running" width="360" />
+
+Actual v0.1.4 APK running in an Android 15 emulator (Pixel 6 profile), English UI.
+No real SMS data; the visible token belongs to a disposable emulator, not a live phone.
+This is a UI/startup capture, not a Pixel 6a endurance test.
+[Capture method and successful workflow](docs/SCREENSHOTS.md).
+
 ## Download
 
 - [v0.1.4 download page](https://w.claw.holocat.com/cass-sms-gateway.html)

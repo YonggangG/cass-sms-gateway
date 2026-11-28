@@ -71,3 +71,11 @@ GitHub publication is tracked in [v0.1.4 release notes](RELEASE-v0.1.4.md). No p
 
 The old dataSync type is a strong explanation for an Android 15 six-hour stop,
 but the user's Android version and logs were unavailable, so causality is not confirmed.
+
+## Subsequent Android runtime capture
+
+The published v0.1.4 APK was installed and launched successfully in a GitHub-hosted
+Android 15 emulator. Chinese/English UI and an HTTP listener returning an unauthenticated
+401 response were verified in [run 46161831007](https://github.com/YonggangG/cass-sms-gateway/actions/runs/46161831007).
+See [screenshots](SCREENSHOTS.md). This adds emulator startup evidence only;
+Pixel 6a hardware, SMS, reboot/process recovery and overnight operation remain unverified.
