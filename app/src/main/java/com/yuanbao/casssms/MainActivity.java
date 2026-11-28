@@ -27,6 +27,13 @@ public class MainActivity extends Activity {
     private Button startButton;
     private Button stopButton;
     private String currentLink = "";
+    private final android.os.Handler statusHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable statusRefresh = new Runnable() {
+        @Override public void run() {
+            refreshInfo();
+            statusHandler.postDelayed(this, 1000);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle b) {
@@ -37,7 +44,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        refreshInfo();
+        if (GatewayService.isEnabled(this)) {
+            startForegroundService(new Intent(this, GatewayService.class));
+        }
+        statusHandler.post(statusRefresh);
+    }
+
+    @Override protected void onPause() {
+        statusHandler.removeCallbacks(statusRefresh);
+        super.onPause();
     }
 
     private void buildUi() {
@@ -65,8 +80,8 @@ public class MainActivity extends Activity {
 
         TextView desc = new TextView(this);
         desc.setText(en()
-                ? "Pixel 7 LAN SMS gateway. When enabled, a PC can open the phone web page to send/view SMS. Use only on trusted Wi‑Fi. If Android blocks SMS permissions, temporarily set this app as the default SMS app first. If the system shows denied access, allow restricted settings from App info, or install with ADB."
-                : "Pixel 7 局域网短信网关。开启后，PC 可访问手机网页发送/查看短信。请只在可信 Wi‑Fi 内使用。Android 如果禁止 SMS 权限，请先把本应用临时设为默认短信应用；如果系统弹出 denied access，通常需要从 App info 允许受限设置，或改用 ADB 安装。");
+                ? "Pixel 6a / 7 LAN SMS gateway. When enabled, a PC can open the phone web page to send/view SMS. Use only on trusted Wi‑Fi. If Android blocks SMS permissions, temporarily set this app as the default SMS app first. If the system shows denied access, allow restricted settings from App info, or install with ADB."
+                : "Pixel 6a / 7 局域网短信网关。开启后，PC 可访问手机网页发送/查看短信。请只在可信 Wi‑Fi 内使用。Android 如果禁止 SMS 权限，请先把本应用临时设为默认短信应用；如果系统弹出 denied access，通常需要从 App info 允许受限设置，或改用 ADB 安装。");
         desc.setTextSize(16);
         desc.setPadding(0, dp(10), 0, dp(16));
         desc.setTextIsSelectable(true);
@@ -87,13 +102,32 @@ public class MainActivity extends Activity {
         settings.setOnClickListener(v -> openAppSettings());
         root.addView(settings);
 
+        Button battery = new Button(this);
+        battery.setText(en() ? "Allow continuous background operation" : "允许持续后台运行（电池优化豁免）");
+        battery.setOnClickListener(v -> {
+            android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+            if (pm.isIgnoringBatteryOptimizations(getPackageName())) {
+                Toast.makeText(this, en() ? "Already allowed" : "已允许", Toast.LENGTH_SHORT).show();
+            } else {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            android.net.Uri.parse("package:" + getPackageName())));
+                } catch (android.content.ActivityNotFoundException e) { openAppSettings(); }
+            }
+        });
+        root.addView(battery);
+
+        TextView reliability = new TextView(this);
+        reliability.setText(en()
+                ? "Start enables automatic recovery and reboot restore. Stop disables both. Allow background operation above; keep Wi-Fi on and preferably use a charger. Force stop requires reopening the app."
+                : "启动后自动恢复监听并在重启后恢复；停止会关闭自动恢复。请允许后台运行，保持 Wi-Fi 连接，建议插电。系统强行停止后需要重新打开应用。");
+        root.addView(reliability);
+
         startButton = new Button(this);
         startButton.setText(en() ? "Start LAN service" : "启动局域网服务");
         startButton.setOnClickListener(v -> {
-            Intent i = new Intent(this, GatewayService.class);
-            i.setAction(GatewayService.ACTION_START);
-            startForegroundService(i);
-            GatewayService.markRunning(true);
+            GatewayService.setEnabled(this, true);
+            startForegroundService(new Intent(this, GatewayService.class));
             refreshInfo();
         });
         root.addView(startButton);
@@ -101,10 +135,8 @@ public class MainActivity extends Activity {
         stopButton = new Button(this);
         stopButton.setText(en() ? "Stop service" : "停止服务");
         stopButton.setOnClickListener(v -> {
-            Intent i = new Intent(this, GatewayService.class);
-            i.setAction(GatewayService.ACTION_STOP);
-            startService(i);
-            GatewayService.markRunning(false);
+            GatewayService.setEnabled(this, false);
+            stopService(new Intent(this, GatewayService.class));
             refreshInfo();
         });
         root.addView(stopButton);
@@ -183,11 +215,16 @@ public class MainActivity extends Activity {
         startButton.setText(english ? (running ? "LAN service: running" : "Start LAN service") : (running ? "局域网服务：已启动" : "启动局域网服务"));
         stopButton.setText(english ? (running ? "Stop service" : "LAN service: stopped") : (running ? "停止服务" : "局域网服务：已停止"));
         startButton.setEnabled(!running);
-        stopButton.setEnabled(running);
+        boolean enabled = GatewayService.isEnabled(this);
+        stopButton.setEnabled(enabled || running);
+        if (enabled && !running) {
+            stopButton.setText(english ? "Stop service" : "停止服务");
+        }
 
         StringBuilder sb = new StringBuilder();
         if (english) {
-            sb.append("Service status: ").append(running ? "running" : "stopped").append("\n");
+            sb.append("Service status: ").append(running ? "running" : (enabled ? "starting / recovering" : "stopped")).append("\n");
+            sb.append("Battery exemption: ").append(getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()) ? "allowed" : "not allowed (tap button above)").append("\n");
             sb.append("Default SMS app: ").append(isDefaultSmsApp() ? "yes" : "no (if SMS permissions are blocked, set as default first)").append("\n\n");
             sb.append("If Android rejects default SMS app setup:\n");
             sb.append("1. Tap \"Open this app's system settings\";\n");
@@ -198,7 +235,8 @@ public class MainActivity extends Activity {
             sb.append("JSON: {\"to\":\"+1...\",\"text\":\"hello\",\"subscriptionId\":1}\n\n");
             sb.append("Permission status:\n");
         } else {
-            sb.append("服务状态：").append(running ? "已启动" : "已停止").append("\n");
+            sb.append("服务状态：").append(running ? "已启动" : (enabled ? "启动中 / 自动恢复中" : "已停止")).append("\n");
+            sb.append("电池优化豁免：").append(getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()) ? "已允许" : "未允许（请点上方按钮）").append("\n");
             sb.append("默认短信应用：").append(isDefaultSmsApp() ? "是" : "否（如 SMS 权限不可开，请先设为默认）").append("\n\n");
             sb.append("如果设为默认短信应用被系统拒绝：\n");
             sb.append("1. 点“打开本应用系统设置”；\n");

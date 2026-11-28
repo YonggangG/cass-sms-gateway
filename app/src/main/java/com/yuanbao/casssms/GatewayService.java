@@ -22,49 +22,72 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
-import java.net.ServerSocket;
+import android.os.PowerManager;
+import android.util.Log;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 public class GatewayService extends Service {
-    public static final String ACTION_START = "com.yuanbao.casssms.START";
-    public static final String ACTION_STOP = "com.yuanbao.casssms.STOP";
     private static final int PORT = 8080;
-    private static volatile boolean serviceRunning = false;
-    private volatile boolean running = false;
-    private ServerSocket serverSocket;
-    private ExecutorService pool;
+    private static volatile LanServer activeServer;
+    private LanServer server;
+    private PowerManager.WakeLock wakeLock;
+    private static final String KEY_ENABLED = "lan_enabled";
 
-    @Override
-    public void onCreate() {
-        super.onCreate();
-        pool = Executors.newCachedThreadPool();
+    public static boolean isEnabled(android.content.Context context) {
+        return SmsStore.prefs(context).getBoolean(KEY_ENABLED, false);
+    }
+
+    public static void setEnabled(android.content.Context context, boolean enabled) {
+        // Persist before stopping so a process death cannot resurrect a manual stop.
+        SmsStore.prefs(context).edit().putBoolean(KEY_ENABLED, enabled).commit();
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        String action = intent == null ? ACTION_START : intent.getAction();
-        if (ACTION_STOP.equals(action)) {
+        // Read durable intent, including for queued starts after a manual stop.
+        if (!isEnabled(this)) {
             stopServer();
-            markRunning(false);
             stopForeground(STOP_FOREGROUND_REMOVE);
             stopSelf();
             return START_NOT_STICKY;
         }
         startForeground(42, notification());
-        startServer();
-        markRunning(true);
+        if (server == null) {
+            PowerManager pm = getSystemService(PowerManager.class);
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "casssms:lan");
+            wakeLock.acquire(); // User-enabled dedicated gateway; released on stop/destroy.
+            server = new LanServer(PORT, 5000, this::handle,
+                    e -> Log.w("CassLan", "LAN failure; listener retries in 5 seconds", e));
+            activeServer = server;
+            server.start();
+        }
         return START_STICKY;
     }
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
-    public static boolean isRunning() { return serviceRunning; }
-    public static void markRunning(boolean value) { serviceRunning = value; }
+    public static boolean isRunning() {
+        LanServer current = activeServer;
+        return current != null && current.isListening();
+    }
+
+    private void stopServer() {
+        if (server != null) {
+            server.close();
+            if (activeServer == server) activeServer = null;
+            server = null;
+        }
+        if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        wakeLock = null;
+    }
+
+    @Override public void onDestroy() {
+        stopServer();
+        super.onDestroy();
+    }
 
     private Notification notification() {
         String channelId = "cass_sms_gateway";
@@ -78,31 +101,9 @@ public class GatewayService extends Service {
                 .setContentTitle("Cass SMS Gateway 正在运行 / Running")
                 .setContentText("局域网端口 8080 / LAN port 8080，点击查看地址和 token / tap for URL and token")
                 .setSmallIcon(android.R.drawable.stat_sys_upload_done)
+                .setOngoing(true)
                 .setContentIntent(pi)
                 .build();
-    }
-
-    private synchronized void startServer() {
-        if (running) return;
-        running = true;
-        pool.execute(() -> {
-            try {
-                serverSocket = new ServerSocket(PORT);
-                while (running) {
-                    Socket socket = serverSocket.accept();
-                    pool.execute(() -> handle(socket));
-                }
-            } catch (IOException ignored) {
-            } finally {
-                running = false;
-                markRunning(false);
-            }
-        });
-    }
-
-    private synchronized void stopServer() {
-        running = false;
-        try { if (serverSocket != null) serverSocket.close(); } catch (IOException ignored) {}
     }
 
     private void handle(Socket socket) {
@@ -120,6 +121,10 @@ public class GatewayService extends Service {
                 if (lower.startsWith("content-length:")) {
                     contentLength = Integer.parseInt(line.substring(15).trim());
                 }
+            }
+            if (contentLength < 0 || contentLength > 65536) {
+                respond(s, 413, "application/json", "{\"error\":\"body_too_large\"}");
+                return;
             }
             char[] bodyChars = new char[contentLength];
             int read = 0;

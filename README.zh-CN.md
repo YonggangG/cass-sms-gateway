@@ -1,18 +1,20 @@
 # Cass SMS Gateway
 
-Pixel 7 局域网短信网关 MVP。手机运行一个本地 HTTP 服务，局域网 PC 可以通过手机网页/API 发送短信并查看安装后收到的短信。
+Pixel 6a / Pixel 7 局域网短信网关 MVP。手机运行一个本地 HTTP 服务，局域网 PC 可以通过手机网页/API 发送短信并查看安装后收到的短信。
 
 ## APK
 
-Debug APK:
+[0.1.4 下载页](https://w.claw.holocat.com/cass-sms-gateway.html) · [APK 直链](https://w.claw.holocat.com/downloads/cass-sms-gateway-0.1.4-release.apk)
+
+Release APK:
 
 ```text
-app/build/outputs/apk/debug/app-debug.apk
+app/build/outputs/apk/release/app-release.apk
 ```
 
 包名：`com.yuanbao.casssms`
 
-当前版本：`0.1.3` / `versionCode 4`
+当前版本：`0.1.4` / `versionCode 5`
 
 ## 功能
 
@@ -132,3 +134,17 @@ curl 'http://PHONE_IP:8080/api/status?token=TOKEN'
 - APK 主界面新增中文 / English UI 切换按钮，并保存用户选择。
 - 局域网 Web Server 页面新增中文 / English UI 切换按钮，默认跟随浏览器语言并保存到 localStorage。
 - 默认短信撰写占位页和前台服务通知补充双语提示。
+
+## 0.1.4 常驻运行与自动恢复
+
+- 点击启动后记住开关；端口绑定失败或监听异常后每 5 秒重试。成功监听后才显示“已启动”。
+- 常驻 LAN 网关改用带用途声明的 `specialUse` 前台服务。旧版 `dataSync` 在 Android 15 / target 35 上受后台累计 6 小时/24 小时限制，与数小时后停止相符，但没有 Pixel 6a 日志，不能确认唯一原因。
+- 进程被回收时由 Android 的 `START_STICKY` 恢复；重启解锁后、应用更新后、重新打开界面时，仅恢复之前已开启的服务。系统决定恢复时间，不保证立即恢复。
+- 点击“停止服务”保存关闭状态，关闭监听和客户端、线程池、CPU 唤醒锁，不会自动重启。
+- 安装后点“允许持续后台运行（电池优化豁免）”，同意系统提示，保持 Wi-Fi，建议接电。常驻 CPU 唤醒锁会增加耗电。
+- 系统强行停止、Active apps 的停止操作、电池限制或断网仍可能中断，强行停止后需重新打开应用；不承诺绕过 Android 限制。Wi-Fi/IP 改变后使用新的网页地址。
+- 客户端读取超时 15 秒，最多 16 个工作线程，请求体分配最多 64 KiB；自动恢复不会重发短信。
+- 覆盖安装，不要先卸载，以保留 token、短信记录和语言。旧版未保存开关，首次升级后需要打开应用并点一次启动。覆盖安装要求安装包签名一致。
+- 本版为侧载包；将来发布 Play Store 需审查特殊用途和电池豁免政策。
+
+测试方法与真机待验项见 [docs/VALIDATION.md](docs/VALIDATION.md)。

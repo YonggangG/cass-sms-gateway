@@ -1,6 +1,6 @@
 # Cass SMS Gateway
 
-Cass SMS Gateway is a lightweight Android LAN SMS gateway MVP for Pixel 7.
+Cass SMS Gateway is a lightweight Android LAN SMS gateway MVP for Pixel 6a / Pixel 7.
 
 The phone runs a local HTTP server. Devices on the same trusted Wi‑Fi/LAN can open the phone's web page or API to send SMS messages and view recently received SMS messages saved by the app.
 
@@ -8,7 +8,10 @@ The phone runs a local HTTP server. Devices on the same trusted Wi‑Fi/LAN can 
 
 ## Download
 
-Latest release APK:
+- [v0.1.4 download page](https://w.claw.holocat.com/cass-sms-gateway.html)
+- [v0.1.4 release APK](https://w.claw.holocat.com/downloads/cass-sms-gateway-0.1.4-release.apk)
+
+Previous public GitHub release (v0.1.4 is built locally; no GitHub release has been published):
 
 - [Cass SMS Gateway v0.1.3 release](https://github.com/YonggangG/cass-sms-gateway/releases/tag/v0.1.3)
 - Direct APK: [cass-sms-gateway-0.1.3-release.apk](https://github.com/YonggangG/cass-sms-gateway/releases/download/v0.1.3/cass-sms-gateway-0.1.3-release.apk)
@@ -22,7 +25,7 @@ com.yuanbao.casssms
 Current version:
 
 ```text
-0.1.3 / versionCode 4
+0.1.4 / versionCode 5
 ```
 
 ## Features
@@ -67,6 +70,21 @@ http://192.168.1.23:8080/?token=<token-shown-on-phone>
 
 The web page defaults to the browser language and also includes a Chinese / English switch.
 
+
+## Always-on LAN service (0.1.4)
+
+- Tap **Start LAN service** once to persist the enabled state. Unexpected listener/bind failures retry every 5 seconds; UI reports running only after successful binding.
+- Uses a declared `specialUse` foreground service for a continuous user-enabled LAN gateway, not finite `dataSync`. Android 15 limits background `dataSync` services targeting API 35 to 6 hours per 24 hours. This is a likely cause, not a device-log-confirmed diagnosis.
+- `START_STICKY` lets Android recreate a killed service; boot (after unlock) and package replacement restore it only when previously enabled. Reopening the app also restores an enabled service. Android controls process-restart timing; no fixed recovery SLA.
+- **Stop service** saves disabled state, closes the listener and clients, stops workers, and releases the CPU wake lock. No automatic restart after manual stop.
+- Tap **Allow continuous background operation** and accept the Android battery-exemption prompt. Keep Wi-Fi connected; plugged-in operation is recommended. A foreground notification and partial CPU wake lock are held while enabled, increasing battery use.
+- Force stop, Android's Active apps Stop, revoked permissions, restricted battery settings, or unavailable Wi-Fi can still interrupt availability. No app can guarantee recovery from a user/system force-stop. Reopen the app to resume. IP changes require using the updated URL.
+- Connections have a 15-second read timeout; workers are capped at 16; request body allocation is capped at 64 KiB. Recovery only restarts the listener, never replays SMS sends.
+- This is a sideloaded APK. A future Play Store release needs review of the special-use service declaration and battery-exemption policy.
+
+Upgrade without uninstalling to retain token, SMS records, and language (requires matching installed signature). Since 0.1.3 did not persist service intent, open 0.1.4 and tap Start once after upgrading.
+
+See [validation and device checklist](docs/VALIDATION.md). Run host recovery tests with `bash tests/run.sh` after sourcing the Android build environment.
 
 ## PC Web Console
 
@@ -148,6 +166,13 @@ Verification commands used for v0.1.3:
 - To unlock SMS permission restrictions during testing, Android may require temporarily setting Cass SMS Gateway as the default SMS app. You can switch back to Google Messages after testing.
 
 ## Changelog
+
+### 0.1.4
+
+- Correct continuous foreground-service type; persistent enabled state and sticky/boot/update restoration.
+- Retry interrupted listener/bind, bound client resources, proper teardown, and truthful status refresh.
+- Add battery exemption control and focused host-side recovery tests.
+
 
 ### 0.1.3
 
