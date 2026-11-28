@@ -1,8 +1,14 @@
 # Cass SMS Gateway
 
+[English](README.md) | 简体中文
+
 Pixel 6a / Pixel 7 局域网短信网关 MVP。手机运行一个本地 HTTP 服务，局域网 PC 可以通过手机网页/API 发送短信并查看安装后收到的短信。
 
 ## APK
+
+- [GitHub Release v0.1.4](https://github.com/YonggangG/cass-sms-gateway/releases/tag/v0.1.4)
+- [下载 release APK](https://github.com/YonggangG/cass-sms-gateway/releases/download/v0.1.4/cass-sms-gateway-0.1.4-release.apk)
+- [SHA-256 校验文件](https://github.com/YonggangG/cass-sms-gateway/releases/download/v0.1.4/SHA256SUMS.txt)
 
 [0.1.4 下载页](https://w.claw.holocat.com/cass-sms-gateway.html) · [APK 直链](https://w.claw.holocat.com/downloads/cass-sms-gateway-0.1.4-release.apk)
 
@@ -38,7 +44,10 @@ app/build/outputs/apk/release/app-release.apk
 - `READ_SMS`：预留给历史短信读取；当前 MVP 主要保存安装后收到的短信
 - `READ_PHONE_STATE`：读取 SIM/eSIM subscription 信息
 - `INTERNET` / `ACCESS_WIFI_STATE`：提供局域网 HTTP 服务并显示本机 IP
-- `FOREGROUND_SERVICE` / `POST_NOTIFICATIONS`：保持服务运行并显示通知
+- `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_SPECIAL_USE` / `POST_NOTIFICATIONS`：用户启用的常驻 LAN 前台服务和通知
+- `WAKE_LOCK`：开启时保持 CPU 可用，停止时释放
+- `RECEIVE_BOOT_COMPLETED`：开机后恢复此前已启用的服务
+- `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`：由用户同意的电池优化豁免请求
 
 ## 使用方法
 
@@ -46,7 +55,7 @@ app/build/outputs/apk/release/app-release.apk
 2. 打开 **Cass SMS Gateway**。
 3. 点击“授权短信 / SIM / 通知权限”。
 4. 如果 Android 设置里显示 SMS 权限不允许打开，先点击“设为默认短信应用（解除 SMS 权限限制）”，临时把 Cass SMS Gateway 设为默认短信应用，再返回授权。
-5. 点击“启动局域网服务”。
+5. 点“允许持续后台运行”，同意系统电池优化豁免提示，再点“启动局域网服务”。
 6. 点“复制网页地址”，或长按选择网页地址。
 7. 在同一 Wi‑Fi/LAN 的 PC 浏览器打开手机界面显示的地址，例如：
 
@@ -96,7 +105,25 @@ curl 'http://PHONE_IP:8080/api/status?token=TOKEN'
 ```
 
 
+## 本机编译
+
+```bash
+source ~/opt/android-build-env/env.sh
+bash tests/run.sh
+gradle --no-daemon assembleRelease
+```
+
+输出：`app/build/outputs/apk/release/app-release.apk`。构建需要 Android SDK 35、JDK 17、Gradle 8.7；本地签名配置沿用 `~/.android/debug.keystore`，其他机器新生成的密钥不能覆盖现有安装。
+
 ## 真机测试状态
+
+### 2026-11-28 / 0.1.4
+
+- release 编译、6 项本机 socket/恢复测试、签名和版本元数据校验通过。
+- 签名与既有 0.1.3 APK 一致，升级请覆盖安装，不要先卸载。
+- 完整 lint 仍有 5 项既有 ChromeOS/电话硬件声明错误及 10 项警告，见 [验证记录](docs/VALIDATION.md)。
+- Pixel 6a 未连接：安装、短信回归、进程/重启恢复和 8–24 小时锁屏运行尚待真机验证。
+
 
 ### 2026-05-11 / 0.1.2 / Pixel 7
 
@@ -106,7 +133,7 @@ curl 'http://PHONE_IP:8080/api/status?token=TOKEN'
 
 ## 当前限制
 
-- Debug APK，尚未做 release 签名。
+- release variant、非 debuggable，沿用本地 Android debug 证书签名，与旧版一致；不是 Play Store 正式分发签名。
 - 只建议在可信局域网使用；不要端口映射到公网。
 - 目前不做 MMS、不做云中继、不做多用户账号。
 - 收件箱历史读取尚未实现完整 UI；当前显示应用运行后接收到并保存的短信。
@@ -114,6 +141,13 @@ curl 'http://PHONE_IP:8080/api/status?token=TOKEN'
 - 为了解除 SMS 权限限制，测试时可能需要临时设为默认短信应用；测试后可切回 Google Messages。
 
 ## 变更记录
+
+### 0.1.4
+
+- 修正常驻前台服务类型，保存启停状态，支持 sticky/开机/更新恢复。
+- 监听异常或端口绑定失败每 5 秒重试；完善资源释放和真实状态显示。
+- 增加电池优化豁免入口、客户端资源限制和本机恢复测试。
+
 
 ### 0.1.1
 

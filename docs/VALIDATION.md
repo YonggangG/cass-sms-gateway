@@ -29,7 +29,7 @@
 
 W download page and main.html updated (62 dated cards checked newest-first).
 Public HTTPS APK downloaded back successfully; SHA-256 matches the built APK.
-No GitHub push/release performed; no phone installation performed.
+GitHub publication is tracked in [v0.1.4 release notes](RELEASE-v0.1.4.md). No phone installation performed.
 
 ## Design checks
 

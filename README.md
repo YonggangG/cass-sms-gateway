@@ -1,5 +1,7 @@
 # Cass SMS Gateway
 
+English | [简体中文](README.zh-CN.md)
+
 Cass SMS Gateway is a lightweight Android LAN SMS gateway MVP for Pixel 6a / Pixel 7.
 
 The phone runs a local HTTP server. Devices on the same trusted Wi‑Fi/LAN can open the phone's web page or API to send SMS messages and view recently received SMS messages saved by the app.
@@ -11,10 +13,11 @@ The phone runs a local HTTP server. Devices on the same trusted Wi‑Fi/LAN can 
 - [v0.1.4 download page](https://w.claw.holocat.com/cass-sms-gateway.html)
 - [v0.1.4 release APK](https://w.claw.holocat.com/downloads/cass-sms-gateway-0.1.4-release.apk)
 
-Previous public GitHub release (v0.1.4 is built locally; no GitHub release has been published):
+Latest GitHub release:
 
-- [Cass SMS Gateway v0.1.3 release](https://github.com/YonggangG/cass-sms-gateway/releases/tag/v0.1.3)
-- Direct APK: [cass-sms-gateway-0.1.3-release.apk](https://github.com/YonggangG/cass-sms-gateway/releases/download/v0.1.3/cass-sms-gateway-0.1.3-release.apk)
+- [Cass SMS Gateway v0.1.4](https://github.com/YonggangG/cass-sms-gateway/releases/tag/v0.1.4)
+- [Download release APK](https://github.com/YonggangG/cass-sms-gateway/releases/download/v0.1.4/cass-sms-gateway-0.1.4-release.apk)
+- [SHA-256 checksum](https://github.com/YonggangG/cass-sms-gateway/releases/download/v0.1.4/SHA256SUMS.txt)
 
 Package name:
 
@@ -51,7 +54,10 @@ Current version:
 - `READ_SMS`: reserved for future inbox/history reading; current MVP mainly stores newly received SMS after app authorization
 - `READ_PHONE_STATE`: read SIM/eSIM subscription information
 - `INTERNET` / `ACCESS_WIFI_STATE`: provide the LAN HTTP service and show the local IP address
-- `FOREGROUND_SERVICE` / `POST_NOTIFICATIONS`: keep the service running and show a foreground notification
+- `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_SPECIAL_USE` / `POST_NOTIFICATIONS`: continuous user-enabled LAN service and notification
+- `WAKE_LOCK`: keep the CPU available while enabled; released when stopped
+- `RECEIVE_BOOT_COMPLETED`: restore only a previously enabled service
+- `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`: show the user-approved battery-exemption request
 
 ## How to use
 
@@ -60,7 +66,7 @@ Current version:
 3. Tap **English UI** if you want the phone UI in English. Tap **中文界面** to switch back to Chinese.
 4. Tap **Grant SMS / SIM / notification permissions**.
 5. If Android does not allow SMS permissions, tap **Set as default SMS app** first, temporarily set Cass SMS Gateway as the default SMS app, then return and grant permissions.
-6. Tap **Start LAN service**.
+6. Tap **Allow continuous background operation**, accept the Android prompt, then tap **Start LAN service**.
 7. Tap **Copy web address**, or long-press/select the URL shown in the phone UI.
 8. Open the URL from a PC/browser on the same Wi‑Fi/LAN, for example:
 
@@ -134,7 +140,7 @@ Release APK output:
 app/build/outputs/apk/release/app-release.apk
 ```
 
-Verification commands used for v0.1.3:
+Verification commands for v0.1.4:
 
 ```bash
 ~/Android/Sdk/build-tools/35.0.0/apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
@@ -142,6 +148,14 @@ Verification commands used for v0.1.3:
 ```
 
 ## Real-device test status
+
+### 2026-11-28 / v0.1.4
+
+- Release build, six host-side socket/recovery checks, APK signature and metadata verification passed.
+- Signing certificate matches the previously distributed v0.1.3 APK; install over the existing app without uninstalling.
+- Full lint is not clean: five existing ChromeOS/telephony-declaration errors and ten warnings. See [validation](docs/VALIDATION.md).
+- Pixel 6a was not connected: installation, SMS regression, process/reboot recovery and 8–24 hour screen-off endurance still require real-device testing.
+
 
 ### 2026-05-11 / v0.1.2 / Pixel 7
 
